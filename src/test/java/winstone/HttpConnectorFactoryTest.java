@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static winstone.Launcher.WINSTONE_PORT_FILE_NAME_PROPERTY;
 
@@ -19,10 +20,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.eclipse.jetty.server.LowResourceMonitor;
+import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.unixdomain.server.UnixDomainServerConnector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.jvnet.hudson.test.Issue;
 
 /**
  * @author Kohsuke Kawaguchi
@@ -129,5 +132,50 @@ class HttpConnectorFactoryTest extends AbstractWinstoneTest {
                         "http://127.0.0.1:" + port + "/hello/"
                                 + URLEncoder.encode("win\\stone", StandardCharsets.UTF_8),
                         Protocol.HTTP_1));
+    }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @Test
+    void testHttpInheritChannel() throws Exception {
+        Map<String, String> defaultArgs = new HashMap<>();
+        defaultArgs.put("warfile", "target/test-classes/test.war");
+        defaultArgs.put("prefix", "/");
+        defaultArgs.put("httpPort", "0");
+        winstone = new Launcher(defaultArgs);
+        assertFalse(((ServerConnector) winstone.server.getConnectors()[0]).isInheritChannel());
+        winstone.shutdown();
+
+        Map<String, String> inheritArgs = new HashMap<>();
+        inheritArgs.put("warfile", "target/test-classes/test.war");
+        inheritArgs.put("prefix", "/");
+        inheritArgs.put("httpPort", "0");
+        inheritArgs.put("httpInheritChannel", "true");
+        winstone = new Launcher(inheritArgs);
+        ServerConnector connector = (ServerConnector) winstone.server.getConnectors()[0];
+        assertTrue(connector.isInheritChannel());
+        assertEquals(
+                "<html><body>This servlet has been accessed via GET 1001 times</body></html>\r\n",
+                makeRequest("http://127.0.0.1:" + connector.getLocalPort() + "/CountRequestsServlet", Protocol.HTTP_1));
+    }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @Test
+    void testHttpInheritChannelWithoutPort() throws Exception {
+        HttpConnectorFactory factory = new HttpConnectorFactory();
+        Server server = new Server();
+
+        Map<String, String> disabledArgs = Map.of("httpPort", "-1");
+        assertNull(factory.start(disabledArgs, server));
+
+        Map<String, String> inheritOnlyArgs = Map.of("httpPort", "-1", "httpInheritChannel", "true");
+        ServerConnector connector = (ServerConnector) factory.start(inheritOnlyArgs, server);
+        assertNotNull(connector);
+        assertTrue(connector.isInheritChannel());
+
+        Map<String, String> unixArgs =
+                Map.of("httpUnixDomainPath", "target/inherit.socket", "httpInheritChannel", "true");
+        UnixDomainServerConnector unixConnector = (UnixDomainServerConnector) factory.start(unixArgs, server);
+        assertNotNull(unixConnector);
+        assertTrue(unixConnector.isInheritChannel());
     }
 }

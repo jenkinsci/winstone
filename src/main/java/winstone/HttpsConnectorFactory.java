@@ -27,8 +27,9 @@ public class HttpsConnectorFactory extends AbstractSecuredConnectorFactory imple
     public Connector start(Map<String, String> args, Server server) throws IOException {
 
         int listenPort = Option.HTTPS_PORT.get(args);
+        boolean inheritChannel = Option.HTTPS_INHERIT_CHANNEL.get(args);
 
-        if (listenPort < 0) {
+        if (listenPort < 0 && !inheritChannel) {
             // not running HTTPS listener
             return null;
         }
@@ -57,6 +58,7 @@ public class HttpsConnectorFactory extends AbstractSecuredConnectorFactory imple
                 .withKeepAliveTimeout(Option.HTTPS_KEEP_ALIVE_TIMEOUT.get(args))
                 .withSniHostCheck(Option.HTTPS_SNI_HOST_CHECK.get(args))
                 .withSniRequired(Option.HTTPS_SNI_REQUIRED.get(args))
+                .withInheritChannel(inheritChannel)
                 .withSslContext(getSSLContext(args));
         Connector c = scb.build();
         server.addConnector(c);

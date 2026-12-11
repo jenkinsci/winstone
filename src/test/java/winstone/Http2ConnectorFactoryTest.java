@@ -12,6 +12,7 @@ import java.util.Map;
 import org.eclipse.jetty.server.LowResourceMonitor;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.Issue;
 
 class Http2ConnectorFactoryTest extends AbstractWinstoneTest {
 
@@ -60,5 +61,26 @@ class Http2ConnectorFactoryTest extends AbstractWinstoneTest {
                         "https://127.0.0.1:" + port + "/hello/"
                                 + URLEncoder.encode("win\\stone", StandardCharsets.UTF_8),
                         Protocol.HTTP_2)); // %5C == \
+    }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @Test
+    void testHttp2InheritChannel() throws Exception {
+        Map<String, String> args = new HashMap<>();
+        args.put("warfile", "target/test-classes/test.war");
+        args.put("prefix", "/");
+        args.put("httpPort", "-1");
+        args.put("http2Port", "0");
+        args.put("http2ListenAddress", "localhost");
+        args.put("httpsKeyStore", "src/ssl/wildcard.jks");
+        args.put("httpsKeyStorePassword", "changeit");
+        args.put("http2InheritChannel", "true");
+        winstone = new Launcher(args);
+        ServerConnector connector = (ServerConnector) winstone.server.getConnectors()[0];
+        assertTrue(connector.isInheritChannel());
+        assertEquals(
+                "<html><body>This servlet has been accessed via GET 1001 times</body></html>\r\n",
+                makeRequest(
+                        "https://localhost:" + connector.getLocalPort() + "/CountRequestsServlet", Protocol.HTTP_2));
     }
 }
