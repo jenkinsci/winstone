@@ -104,4 +104,25 @@ class HttpsConnectorFactoryTest extends AbstractWinstoneTest {
             httpClient.close();
         }
     }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @Test
+    void testHttpsInheritChannel() throws Exception {
+        Map<String, String> args = new HashMap<>();
+        args.put("warfile", "target/test-classes/test.war");
+        args.put("prefix", "/");
+        args.put("httpPort", "-1");
+        args.put("httpsPort", "0");
+        args.put("httpsListenAddress", "localhost");
+        args.put("httpsKeyStore", "src/ssl/wildcard.jks");
+        args.put("httpsKeyStorePassword", "changeit");
+        args.put("httpsInheritChannel", "true");
+        winstone = new Launcher(args);
+        ServerConnector connector = (ServerConnector) winstone.server.getConnectors()[0];
+        assertTrue(connector.isInheritChannel());
+        assertEquals(
+                "<html><body>This servlet has been accessed via GET 1001 times</body></html>\r\n",
+                makeRequest(
+                        "https://localhost:" + connector.getLocalPort() + "/CountRequestsServlet", Protocol.HTTP_1));
+    }
 }

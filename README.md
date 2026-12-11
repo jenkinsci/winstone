@@ -62,9 +62,11 @@ Other options:
    --httpPort               = set the http listening port. -1 to disable, Default is 8080
    --httpListenAddress      = set the http listening address. Default is all interfaces
    --httpUnixDomainPath     = set the http unix domain path. Default is no path
+   --httpInheritChannel     = set whether to inherit the HTTP channel from System.inheritedChannel(). Default is false
    --httpKeepAliveTimeout   = how long idle HTTP keep-alive connections are kept around (in ms; default 30000)?
    --httpsPort              = set the https listening port. -1 to disable, Default is disabled
    --httpsListenAddress     = set the https listening address. Default is all interfaces
+   --httpsInheritChannel    = set whether to inherit the HTTPS channel from System.inheritedChannel(). Default is false
    --httpsKeepAliveTimeout  = how long idle HTTPS keep-alive connections are kept around (in ms; default 30000)?
    --httpsKeyStore          = the location of the SSL KeyStore file. Default is ./winstone.ks
    --httpsKeyStorePassword  = the password for the SSL KeyStore file. Default is null
@@ -76,6 +78,7 @@ Other options:
    --httpsSniHostCheck      = if the SNI Host name must match when there is an SNI certificate. Check disabled per default
    --httpsSniRequired       = if a SNI certificate is required. Disabled per default
    --http2ListenAddress     = set the http2 listening address. Default is all interfaces
+   --http2InheritChannel    = set whether to inherit the HTTP/2 channel from System.inheritedChannel(). Default is false
    --httpsVerifyClient      = if the client needs a certificate. Can be true (clients always needs a certificate),
                               optional or false.
    --excludeProtocols       = set protocol versions to exclude. (comma separated list, use blank quote " " to exclude none)

@@ -49,6 +49,7 @@ public class Option<T> {
     private static final OInt _PORT = integer("Port");
     private static final OString _LISTEN_ADDRESS = string("ListenAddress");
     private static final OString _UNIX_DOMAIN_PATH = string("UnixDomainPath");
+    private static final OBoolean _INHERIT_CHANNEL = bool("InheritChannel", false);
     /**
      * Number of milliseconds for the HTTP keep-alive to hang around until the next request is sent.
      */
@@ -59,11 +60,14 @@ public class Option<T> {
     public static final OString HTTP_UNIX_DOMAIN_PATH = string("http" + _UNIX_DOMAIN_PATH);
     public static final OInt HTTP_KEEP_ALIVE_TIMEOUT =
             integer("http" + _KEEP_ALIVE_TIMEOUT, _KEEP_ALIVE_TIMEOUT.defaultValue);
+    public static final OBoolean HTTP_INHERIT_CHANNEL = bool("http" + _INHERIT_CHANNEL, _INHERIT_CHANNEL.defaultValue);
 
     public static final OInt HTTPS_PORT = integer("https" + _PORT, -1);
     public static final OString HTTPS_LISTEN_ADDRESS = string("https" + _LISTEN_ADDRESS);
     public static final OInt HTTPS_KEEP_ALIVE_TIMEOUT =
             integer("https" + _KEEP_ALIVE_TIMEOUT, _KEEP_ALIVE_TIMEOUT.defaultValue);
+    public static final OBoolean HTTPS_INHERIT_CHANNEL =
+            bool("https" + _INHERIT_CHANNEL, _INHERIT_CHANNEL.defaultValue);
     public static final OFile HTTPS_KEY_STORE = file("httpsKeyStore");
     public static final OString HTTPS_KEY_STORE_PASSWORD = string("httpsKeyStorePassword");
     public static final OString HTTPS_KEY_STORE_TYPE = string("httpsKeyStoreType");
@@ -79,6 +83,8 @@ public class Option<T> {
 
     public static final OString HTTP2_LISTEN_ADDRESS = string("http2" + _LISTEN_ADDRESS);
     public static final OInt HTTP2_PORT = integer("http2" + _PORT, -1);
+    public static final OBoolean HTTP2_INHERIT_CHANNEL =
+            bool("http2" + _INHERIT_CHANNEL, _INHERIT_CHANNEL.defaultValue);
 
     public static final OInt CONTROL_PORT = integer("controlPort", -1);
 

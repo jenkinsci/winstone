@@ -48,8 +48,9 @@ public class Http2ConnectorFactory extends AbstractSecuredConnectorFactory imple
     public Connector start(Map<String, String> args, Server server) throws IOException {
         int listenPort = Option.HTTP2_PORT.get(args);
         String listenAddress = Option.HTTP2_LISTEN_ADDRESS.get(args);
+        boolean inheritChannel = Option.HTTP2_INHERIT_CHANNEL.get(args);
 
-        if (listenPort < 0) {
+        if (listenPort < 0 && !inheritChannel) {
             // not running HTTP2 listener
             return null;
         }
@@ -62,7 +63,9 @@ public class Http2ConnectorFactory extends AbstractSecuredConnectorFactory imple
             // HTTPS Configuration
             HttpConfiguration https_config = new HttpConfiguration();
             https_config.setSecureScheme("https");
-            https_config.setSecurePort(listenPort);
+            if (listenPort > 0) {
+                https_config.setSecurePort(listenPort);
+            }
             https_config.setHttpCompliance(HttpCompliance.RFC7230);
             https_config.setUriCompliance(UriCompliance.LEGACY);
             SecureRequestCustomizer secureRequestCustomizer = new SecureRequestCustomizer();
@@ -90,6 +93,7 @@ public class Http2ConnectorFactory extends AbstractSecuredConnectorFactory imple
                     new HttpConnectionFactory(https_config));
             http2Connector.setPort(listenPort);
             http2Connector.setHost(listenAddress);
+            http2Connector.setInheritChannel(inheritChannel);
             server.addConnector(http2Connector);
             server.setDumpAfterStart(Boolean.getBoolean("dumpAfterStart"));
             return http2Connector;

@@ -26,8 +26,9 @@ public class HttpConnectorFactory implements ConnectorFactory {
         // Load resources
         int listenPort = Option.HTTP_PORT.get(args);
         String listenUnixDomainPath = Option.HTTP_UNIX_DOMAIN_PATH.get(args);
+        boolean inheritChannel = Option.HTTP_INHERIT_CHANNEL.get(args);
 
-        if (listenPort < 0 && listenUnixDomainPath == null) {
+        if (listenPort < 0 && listenUnixDomainPath == null && !inheritChannel) {
             return null;
         } else {
             ServerConnectorBuilder scb = new ServerConnectorBuilder()
@@ -40,7 +41,8 @@ public class HttpConnectorFactory implements ConnectorFactory {
                     .withListenerAddress(Option.HTTP_LISTEN_ADDRESS.get(args))
                     .withRequestHeaderSize(Option.REQUEST_HEADER_SIZE.get(args))
                     .withResponseHeaderSize(Option.RESPONSE_HEADER_SIZE.get(args))
-                    .withKeepAliveTimeout(Option.HTTP_KEEP_ALIVE_TIMEOUT.get(args));
+                    .withKeepAliveTimeout(Option.HTTP_KEEP_ALIVE_TIMEOUT.get(args))
+                    .withInheritChannel(inheritChannel);
             Connector connector = scb.build();
             server.addConnector(connector);
             return connector;
