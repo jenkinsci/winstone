@@ -135,4 +135,36 @@ class LauncherTest extends AbstractWinstoneTest {
         String customType = Option.HTTPS_KEY_STORE_TYPE.get(args, KeyStore.getDefaultType());
         assertEquals("PKCS12", customType);
     }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/547")
+    @Test
+    void prefixWithoutLeadingSlash() throws Exception {
+        for (String prefix : new String[] {"examples", "examples/", "/examples", "/examples/"}) {
+            assertPrefixServesLipsum(prefix, "/examples/lipsum.txt");
+        }
+        for (String rootPrefix : new String[] {"", "/"}) {
+            assertPrefixServesLipsum(rootPrefix, "/lipsum.txt");
+        }
+    }
+
+    private void assertPrefixServesLipsum(String prefix, String requestPath) throws Exception {
+        Map<String, String> args = new HashMap<>();
+        args.put("warfile", "target/test-classes/test.war");
+        args.put("prefix", prefix);
+        args.put("httpPort", "0");
+        winstone = new Launcher(args);
+        try {
+            int port = ((ServerConnector) winstone.server.getConnectors()[0]).getLocalPort();
+            HttpRequest request = HttpRequest.newBuilder(new URI("http://127.0.0.2:" + port + requestPath))
+                    .GET()
+                    .build();
+            HttpResponse<String> response =
+                    HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(HttpURLConnection.HTTP_OK, response.statusCode(), "prefix=" + prefix);
+            assertThat(response.body(), startsWith("Lorem ipsum dolor sit amet"));
+        } finally {
+            winstone.shutdown();
+            winstone = null;
+        }
+    }
 }
