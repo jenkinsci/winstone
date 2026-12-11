@@ -50,7 +50,8 @@ Required options: either --webroot OR --warfile
 Other options:
    --javaHome               = Override the JAVA_HOME variable
    --config                 = load configuration properties from here. Default is ./winstone.properties
-   --prefix                 = add this prefix to all URLs (eg http://localhost:8080/prefix/resource). Default is none
+   --prefix                 = add this URL path prefix to all URLs (e.g., --prefix=/jenkins for http://localhost:8080/jenkins/resource).
+                              A leading '/' is added if omitted, and any trailing '/' is removed. Default is none
    --commonLibFolder        = folder for additional jar files. Default is ./lib
 
    --logfile                = redirect log messages to this file
