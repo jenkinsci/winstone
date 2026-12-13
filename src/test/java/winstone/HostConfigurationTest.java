@@ -1,6 +1,7 @@
 package winstone;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
@@ -31,6 +32,21 @@ class HostConfigurationTest {
         }
 
         assertAll("Winstone MIME types must not duplicate Jetty MIME types", failures);
+    }
+
+    @Test
+    void normalizePrefix() {
+        assertEquals("", HostConfiguration.normalizePrefix(null));
+        assertEquals("", HostConfiguration.normalizePrefix(""));
+        assertEquals("", HostConfiguration.normalizePrefix("/"));
+        assertEquals("", HostConfiguration.normalizePrefix("//"));
+        assertEquals("/jenkins", HostConfiguration.normalizePrefix("jenkins"));
+        assertEquals("/jenkins", HostConfiguration.normalizePrefix("/jenkins"));
+        assertEquals("/jenkins", HostConfiguration.normalizePrefix("jenkins/"));
+        assertEquals("/jenkins", HostConfiguration.normalizePrefix("/jenkins/"));
+        assertEquals("/jenkins", HostConfiguration.normalizePrefix("jenkins//"));
+        assertEquals("/foo/bar", HostConfiguration.normalizePrefix("foo/bar"));
+        assertEquals("/foo/bar", HostConfiguration.normalizePrefix("foo/bar/"));
     }
 
     private static NavigableMap<String, String> loadMimeTypes(String name) throws IOException {

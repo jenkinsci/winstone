@@ -37,7 +37,7 @@
   <properties>
     <revision>8</revision>
     <changelist>999999-SNAPSHOT</changelist>
-    <jetty.version>12.1.14</jetty.version>
+    <jetty.version>12.1.16</jetty.version>
     <gitHubRepo>jenkinsci/winstone</gitHubRepo>
     <spotless.check.skip>false</spotless.check.skip>
     <ban-junit4-imports.skip>false</ban-junit4-imports.skip>
@@ -138,7 +138,7 @@
     <dependency>
       <groupId>org.awaitility</groupId>
       <artifactId>awaitility</artifactId>
-      <version>4.3.0</version>
+      <version>4.4.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -338,7 +338,7 @@
           <plugin>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>
-            <version>0.8.15</version>
+            <version>0.8.16</version>
             <executions>
               <execution>
                 <goals>

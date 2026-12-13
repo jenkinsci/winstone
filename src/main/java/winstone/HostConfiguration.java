@@ -76,11 +76,7 @@ public class HostConfiguration {
         File warfile = Option.WARFILE.get(this.args);
         File webroot = Option.WEBROOT.get(this.args);
 
-        String prefix = Option.PREFIX.get(this.args);
-        if (prefix.endsWith("/")) {
-            // trim off the trailing '/' that Jetty doesn't like
-            prefix = prefix.substring(0, prefix.length() - 1);
-        }
+        String prefix = normalizePrefix(Option.PREFIX.get(this.args));
         WebAppContext webAppContext = create(getWebRoot(webroot, warfile), prefix);
         RequestLog requestLog = configureAccessLog("webapp");
         if (requestLog != null) {
@@ -125,6 +121,20 @@ public class HostConfiguration {
                 "HostConfig.InitComplete",
                 this.webapps.size() + "",
                 this.webapps.keySet() + "");
+    }
+
+    static String normalizePrefix(String prefix) {
+        if (prefix == null || prefix.isEmpty()) {
+            return "";
+        }
+        if (!prefix.startsWith("/")) {
+            prefix = "/" + prefix;
+        }
+        while (prefix.endsWith("/")) {
+            // trim off the trailing '/' that Jetty doesn't like
+            prefix = prefix.substring(0, prefix.length() - 1);
+        }
+        return prefix;
     }
 
     private void loadBuiltinMimeTypes() {
