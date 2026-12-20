@@ -40,6 +40,7 @@ public class HttpConnectorFactory implements ConnectorFactory {
                     .withListenerAddress(Option.HTTP_LISTEN_ADDRESS.get(args))
                     .withRequestHeaderSize(Option.REQUEST_HEADER_SIZE.get(args))
                     .withResponseHeaderSize(Option.RESPONSE_HEADER_SIZE.get(args))
+                    .withServerHeader(Option.SERVER_HEADER.get(args))
                     .withKeepAliveTimeout(Option.HTTP_KEEP_ALIVE_TIMEOUT.get(args));
             Connector connector = scb.build();
             server.addConnector(connector);

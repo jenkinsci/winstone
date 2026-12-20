@@ -2,6 +2,7 @@ package winstone;
 
 import java.nio.file.Path;
 import org.eclipse.jetty.http.HttpCompliance;
+import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.UriCompliance;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.ForwardedRequestCustomizer;
@@ -28,6 +29,7 @@ class ServerConnectorBuilder {
     private SslContextFactory.Server sslContextFactory;
     private boolean sniHostCheck = true;
     private boolean sniRequired = false;
+    private String serverHeader;
 
     public ServerConnectorBuilder withListenerPort(int listenerPort) {
         this.listenerPort = listenerPort;
@@ -94,6 +96,24 @@ class ServerConnectorBuilder {
         return this;
     }
 
+    public ServerConnectorBuilder withServerHeader(String serverHeader) {
+        this.serverHeader = serverHeader;
+        return this;
+    }
+
+    /**
+     * Replaces Jetty's default Server header with the given value. A null or empty value removes the header.
+     */
+    static void applyServerHeader(HttpConfiguration hc, String serverHeader) {
+        hc.setSendServerVersion(false);
+        if (serverHeader != null && !serverHeader.isEmpty()) {
+            hc.addCustomizer((request, headers) -> {
+                headers.put(HttpHeader.SERVER, serverHeader);
+                return request;
+            });
+        }
+    }
+
     public Connector build() {
 
         Connector c;
@@ -136,6 +156,7 @@ class ServerConnectorBuilder {
         hc.addCustomizer(new ForwardedRequestCustomizer());
         hc.setRequestHeaderSize(requestHeaderSize);
         hc.setResponseHeaderSize(responseHeaderSize);
+        applyServerHeader(hc, serverHeader);
 
         SecureRequestCustomizer src = hc.getCustomizer(SecureRequestCustomizer.class);
         if (src != null && !sniHostCheck) {
