@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static winstone.Launcher.WINSTONE_PORT_FILE_NAME_PROPERTY;
 
@@ -18,6 +19,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
+import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.server.LowResourceMonitor;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.unixdomain.server.UnixDomainServerConnector;
@@ -107,6 +110,34 @@ class HttpConnectorFactoryTest extends AbstractWinstoneTest {
         assertFalse(portFileString.isEmpty(), "Port value should not be empty at any time");
         assertEquals(Integer.toString(futurePort.get()), portFileString);
         assertNotEquals(8080, futurePort.get().longValue());
+    }
+
+    @Test
+    void serverHeader() throws Exception {
+        assertEquals("Jenkins Rocks!", serverHeaderFor(null));
+        assertEquals("Foo", serverHeaderFor("Foo"));
+        assertNull(serverHeaderFor(""));
+    }
+
+    private String serverHeaderFor(String serverHeader) throws Exception {
+        Map<String, String> args = new HashMap<>();
+        args.put("warfile", "target/test-classes/test.war");
+        args.put("prefix", "/");
+        args.put("httpPort", "0");
+        if (serverHeader != null) {
+            args.put("serverHeader", serverHeader);
+        }
+        winstone = new Launcher(args);
+        int port = ((ServerConnector) winstone.server.getConnectors()[0]).getLocalPort();
+        HttpClient client = getHttpClient();
+        try {
+            return client.GET("http://127.0.0.1:" + port + "/CountRequestsServlet")
+                    .getHeaders()
+                    .get(HttpHeader.SERVER);
+        } finally {
+            client.stop();
+            winstone.shutdown();
+        }
     }
 
     @Test

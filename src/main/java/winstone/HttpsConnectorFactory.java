@@ -54,6 +54,7 @@ public class HttpsConnectorFactory extends AbstractSecuredConnectorFactory imple
                 .withListenerAddress(Option.HTTPS_LISTEN_ADDRESS.get(args))
                 .withRequestHeaderSize(Option.REQUEST_HEADER_SIZE.get(args))
                 .withResponseHeaderSize(Option.RESPONSE_HEADER_SIZE.get(args))
+                .withServerHeader(Option.SERVER_HEADER.get(args))
                 .withKeepAliveTimeout(Option.HTTPS_KEEP_ALIVE_TIMEOUT.get(args))
                 .withSniHostCheck(Option.HTTPS_SNI_HOST_CHECK.get(args))
                 .withSniRequired(Option.HTTPS_SNI_REQUIRED.get(args))

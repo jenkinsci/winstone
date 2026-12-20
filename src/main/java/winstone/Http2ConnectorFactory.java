@@ -65,6 +65,7 @@ public class Http2ConnectorFactory extends AbstractSecuredConnectorFactory imple
             https_config.setSecurePort(listenPort);
             https_config.setHttpCompliance(HttpCompliance.RFC7230);
             https_config.setUriCompliance(UriCompliance.LEGACY);
+            ServerConnectorBuilder.applyServerHeader(https_config, Option.SERVER_HEADER.get(args));
             SecureRequestCustomizer secureRequestCustomizer = new SecureRequestCustomizer();
             secureRequestCustomizer.setSniHostCheck(Option.HTTPS_SNI_HOST_CHECK.get(args));
             https_config.addCustomizer(secureRequestCustomizer);
