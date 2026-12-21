@@ -20,6 +20,7 @@ import java.security.Principal;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 import org.eclipse.jetty.http.HttpFields;
@@ -42,7 +43,7 @@ public class SimpleAccessLogger extends AbstractLifeCycle implements RequestLog 
     public static final WinstoneResourceBundle ACCESSLOG_RESOURCES =
             new WinstoneResourceBundle("winstone.accesslog.LocalStrings");
 
-    private static final DateFormat DF = new SimpleDateFormat("dd/MMM/yyyy:HH:mm:ss Z");
+    private static final DateFormat DF = new SimpleDateFormat("dd/MMM/yyyy:HH:mm:ss Z", Locale.US);
     private static final String COMMON = "###ip### - ###user### ###time### \"###uriLine###\" ###status### ###size###";
     private static final String COMBINED = COMMON + " \"###referer###\" \"###userAgent###\"";
     private static final String RPROXYCOMBINED = "###x-forwarded-for### " + COMBINED;
