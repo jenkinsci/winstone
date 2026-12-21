@@ -43,12 +43,12 @@ public class SimpleAccessLogger extends AbstractLifeCycle implements RequestLog 
     public static final WinstoneResourceBundle ACCESSLOG_RESOURCES =
             new WinstoneResourceBundle("winstone.accesslog.LocalStrings");
 
-    private static final DateFormat DF = new SimpleDateFormat("dd/MMM/yyyy:HH:mm:ss Z", Locale.US);
     private static final String COMMON = "###ip### - ###user### ###time### \"###uriLine###\" ###status### ###size###";
     private static final String COMBINED = COMMON + " \"###referer###\" \"###userAgent###\"";
     private static final String RPROXYCOMBINED = "###x-forwarded-for### " + COMBINED;
     private static final String RESIN = COMMON + " \"###userAgent###\"";
 
+    private final DateFormat dateFormat = new SimpleDateFormat("dd/MMM/yyyy:HH:mm:ss Z", Locale.US);
     private OutputStream outStream;
     private PrintWriter outWriter;
     private String pattern;
@@ -102,8 +102,8 @@ public class SimpleAccessLogger extends AbstractLifeCycle implements RequestLog 
         int status = response.getStatus();
         long size = Response.getContentBytesWritten(response);
         String date;
-        synchronized (DF) {
-            date = DF.format(new Date());
+        synchronized (dateFormat) {
+            date = dateFormat.format(new Date());
         }
 
         // mimic
