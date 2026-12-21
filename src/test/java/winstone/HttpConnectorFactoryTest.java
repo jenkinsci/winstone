@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static winstone.Launcher.WINSTONE_PORT_FILE_NAME_PROPERTY;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -19,11 +20,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
+import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.server.LowResourceMonitor;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.unixdomain.server.UnixDomainServerConnector;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
 
@@ -113,6 +119,34 @@ class HttpConnectorFactoryTest extends AbstractWinstoneTest {
     }
 
     @Test
+    void serverHeader() throws Exception {
+        assertEquals("Jenkins Rocks!", serverHeaderFor(null));
+        assertEquals("Foo", serverHeaderFor("Foo"));
+        assertNull(serverHeaderFor(""));
+    }
+
+    private String serverHeaderFor(String serverHeader) throws Exception {
+        Map<String, String> args = new HashMap<>();
+        args.put("warfile", "target/test-classes/test.war");
+        args.put("prefix", "/");
+        args.put("httpPort", "0");
+        if (serverHeader != null) {
+            args.put("serverHeader", serverHeader);
+        }
+        winstone = new Launcher(args);
+        int port = ((ServerConnector) winstone.server.getConnectors()[0]).getLocalPort();
+        HttpClient client = getHttpClient();
+        try {
+            return client.GET("http://127.0.0.1:" + port + "/CountRequestsServlet")
+                    .getHeaders()
+                    .get(HttpHeader.SERVER);
+        } finally {
+            client.stop();
+            winstone.shutdown();
+        }
+    }
+
+    @Test
     void helloSuspiciousPathCharacters() throws Exception {
         Map<String, String> args = new HashMap<>();
         args.put("warfile", "target/test-classes/test.war");
@@ -177,5 +211,92 @@ class HttpConnectorFactoryTest extends AbstractWinstoneTest {
         UnixDomainServerConnector unixConnector = (UnixDomainServerConnector) factory.start(unixArgs, server);
         assertNotNull(unixConnector);
         assertTrue(unixConnector.isInheritChannel());
+    }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @DisabledOnOs(OS.WINDOWS)
+    @Test
+    void testHttpInheritChannelOnlyWithInheritedSocket(@TempDir Path tmp) throws Exception {
+        Path python3 = findExecutableOnPath("python3");
+        Assumptions.assumeTrue(python3 != null, "python3 is required to supply an inherited listening socket on fd 0");
+
+        Path portFile = tmp.resolve("winstone.port");
+        Path logFile = tmp.resolve("winstone.log");
+        String javaBin = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        String pythonScript = """
+                import os, socket, sys
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.bind(("127.0.0.1", 0))
+                sock.listen(16)
+                fd = sock.fileno()
+                if fd != 0:
+                    os.dup2(fd, 0)
+                    sock.close()
+                os.set_inheritable(0, True)
+                os.execv(sys.argv[1], sys.argv[1:])
+                """;
+
+        Process process = new ProcessBuilder(
+                        python3.toString(),
+                        "-c",
+                        pythonScript,
+                        javaBin,
+                        "-D" + WINSTONE_PORT_FILE_NAME_PROPERTY + "=" + portFile,
+                        "-cp",
+                        System.getProperty("java.class.path"),
+                        Launcher.class.getName(),
+                        "--warfile=target/test-classes/test.war",
+                        "--prefix=/",
+                        "--httpPort=-1",
+                        "--httpInheritChannel=true")
+                .redirectOutput(logFile.toFile())
+                .redirectErrorStream(true)
+                .start();
+        try {
+            Awaitility.await()
+                    .atMost(30, TimeUnit.SECONDS)
+                    .pollInterval(100, TimeUnit.MILLISECONDS)
+                    .until(() -> !process.isAlive()
+                            || (Files.exists(portFile)
+                                    && !Files.readString(portFile, StandardCharsets.UTF_8)
+                                            .isBlank()));
+            assertTrue(process.isAlive(), () -> "Child Winstone exited unexpectedly:\n" + readLogSafe(logFile));
+            int port = Integer.parseInt(
+                    Files.readString(portFile, StandardCharsets.UTF_8).trim());
+            assertTrue(port > 0, () -> "Expected positive inherited port in portFile, got: " + port);
+            assertEquals(
+                    "<html><body>This servlet has been accessed via GET 1001 times</body></html>\r\n",
+                    makeRequest("http://127.0.0.1:" + port + "/CountRequestsServlet", Protocol.HTTP_1));
+        } finally {
+            process.destroy();
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                process.waitFor(10, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    private static Path findExecutableOnPath(String name) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv == null) {
+            return null;
+        }
+        for (String entry : pathEnv.split(File.pathSeparator)) {
+            if (!entry.isEmpty()) {
+                Path candidate = Path.of(entry, name);
+                if (Files.isExecutable(candidate) && !Files.isDirectory(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String readLogSafe(Path logFile) {
+        try {
+            return Files.exists(logFile) ? Files.readString(logFile, StandardCharsets.UTF_8) : "<no log output>";
+        } catch (IOException e) {
+            return "<failed to read log: " + e.getMessage() + ">";
+        }
     }
 }
