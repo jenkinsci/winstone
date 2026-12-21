@@ -3,6 +3,7 @@ package winstone;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.HttpURLConnection;
@@ -15,6 +16,7 @@ import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.LowResourceMonitor;
+import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
@@ -124,5 +126,25 @@ class HttpsConnectorFactoryTest extends AbstractWinstoneTest {
                 "<html><body>This servlet has been accessed via GET 1001 times</body></html>\r\n",
                 makeRequest(
                         "https://localhost:" + connector.getLocalPort() + "/CountRequestsServlet", Protocol.HTTP_1));
+    }
+
+    @Issue("https://github.com/jenkinsci/winstone/issues/211")
+    @Test
+    void testHttpsInheritChannelWithoutPort() throws Exception {
+        HttpsConnectorFactory factory = new HttpsConnectorFactory();
+        Server server = new Server();
+
+        assertNull(factory.start(Map.of("httpsPort", "-1"), server));
+
+        ServerConnector connector = (ServerConnector) factory.start(
+                Map.of(
+                        "httpsPort", "-1",
+                        "httpsInheritChannel", "true",
+                        "httpsKeyStore", "src/ssl/wildcard.jks",
+                        "httpsKeyStorePassword", "changeit"),
+                server);
+        assertNotNull(connector);
+        assertTrue(connector.isInheritChannel());
+        assertEquals(-1, connector.getPort());
     }
 }

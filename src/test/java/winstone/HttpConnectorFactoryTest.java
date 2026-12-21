@@ -206,8 +206,10 @@ class HttpConnectorFactoryTest extends AbstractWinstoneTest {
         assertNotNull(connector);
         assertTrue(connector.isInheritChannel());
 
-        Map<String, String> unixArgs =
-                Map.of("httpUnixDomainPath", "target/inherit.socket", "httpInheritChannel", "true");
+        Map<String, String> unixArgs = Map.of(
+                "httpPort", "-1",
+                "httpUnixDomainPath", "target/inherit.socket",
+                "httpInheritChannel", "true");
         UnixDomainServerConnector unixConnector = (UnixDomainServerConnector) factory.start(unixArgs, server);
         assertNotNull(unixConnector);
         assertTrue(unixConnector.isInheritChannel());
