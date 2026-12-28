@@ -29,6 +29,7 @@ class ServerConnectorBuilder {
     private SslContextFactory.Server sslContextFactory;
     private boolean sniHostCheck = true;
     private boolean sniRequired = false;
+    private boolean inheritChannel = false;
     private String serverHeader;
 
     public ServerConnectorBuilder withListenerPort(int listenerPort) {
@@ -96,6 +97,11 @@ class ServerConnectorBuilder {
         return this;
     }
 
+    public ServerConnectorBuilder withInheritChannel(boolean inheritChannel) {
+        this.inheritChannel = inheritChannel;
+        return this;
+    }
+
     public ServerConnectorBuilder withServerHeader(String serverHeader) {
         this.serverHeader = serverHeader;
         return this;
@@ -125,6 +131,7 @@ class ServerConnectorBuilder {
             usc = new UnixDomainServerConnector(server, acceptors, selectors, new HttpConnectionFactory());
 
             usc.setUnixDomainPath(Path.of(listenerUnixDomainPath));
+            usc.setInheritChannel(inheritChannel);
             usc.setIdleTimeout(keepAliveTimeout);
 
             c = usc;
@@ -141,6 +148,7 @@ class ServerConnectorBuilder {
 
             sc.setPort(listenerPort);
             sc.setHost(listenerAddress);
+            sc.setInheritChannel(inheritChannel);
             sc.setIdleTimeout(keepAliveTimeout);
 
             c = sc;
