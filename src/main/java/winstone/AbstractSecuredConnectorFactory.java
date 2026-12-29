@@ -86,7 +86,7 @@ public abstract class AbstractSecuredConnectorFactory implements ConnectorFactor
             // In case the KeyStore password and the KeyPassword are not the same,
             // the KeyManagerFactory needs the KeyPassword because it will access the
             // individual key(s)
-            kmf.init(keystore, keystorePassword.toCharArray());
+            kmf.init(keystore, privateKeyPassword.toCharArray());
             Logger.log(Level.FINEST, SSL_RESOURCES, "HttpsListener.KeyCount", keystore.size() + "");
             for (Enumeration<String> e = keystore.aliases(); e.hasMoreElements(); ) {
                 String alias = e.nextElement();
